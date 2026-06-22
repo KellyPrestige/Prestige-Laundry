@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Prestige Laundry — Manager</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<style>
+:root {
+  --blue:#1a6fc4; --blue-light:#e8f1fb; --blue-dark:#0d4a8a;
+  --green:#2e7d4f; --green-light:#e6f4ec; --green-dark:#1a4d2e;
+  --amber:#b45309; --amber-light:#fef3c7; --amber-dark:#78350f;
+  --red:#c0392b; --red-light:#fdecea; --red-dark:#7b1d1d;
+  --teal:#0891b2; --teal-light:#e0f5f9;
+  --purple:#6d28d9; --purple-light:#ede9fe;
+  --gray-50:#f8f9fa; --gray-100:#f1f3f5; --gray-200:#e9ecef;
+  --gray-300:#dee2e6; --gray-400:#ced4da; --gray-500:#adb5bd;
+  --gray-600:#6c757d; --gray-700:#495057; --gray-800:#343a40; --gray-900:#212529;
+  --white:#ffffff;
+  --sidebar-w:220px;
+  --radius:10px;
+  --shadow:0 1px 4px rgba(0,0,0,0.08);
+  --brand:#0d4a8a;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--gray-100);color:var(--gray-800);display:flex;min-height:100vh;font-size:14px;}
+
+/* ── SIDEBAR ── */
+#sidebar{width:var(--sidebar-w);background:#0f2744;color:#c8d8f0;display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100;transition:transform .25s;}
+#sidebar .brand{padding:18px 16px 14px;border-bottom:1px solid rgba(255,255,255,.08);}
+#sidebar .brand h1{font-size:16px;font-weight:700;color:#fff;letter-spacing:-.3px;}
+#sidebar .brand p{font-size:10px;color:#8aaad0;margin-top:2px;}
+#sidebar nav{flex:1;padding:10px 0;overflow-y:auto;}
+.nav-label{font-size:10px;font-weight:600;letter-spacing:.8px;color:#5a7a9e;padding:12px 16px 4px;text-transform:uppercase;}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 16px;cursor:pointer;border-left:3px solid transparent;transition:all .15s;font-size:13px;}
+.nav-item:hover{background:rgba(255,255,255,.06);color:#fff;}
+.nav-item.active{background:rgba(26,111,196,.25);border-left-color:var(--blue);color:#fff;}
+.nav-item .icon{font-size:15px;width:17px;text-align:center;}
+#sidebar .bottom{padding:12px 16px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:#5a7a9e;}
+#menu-toggle{display:none;position:fixed;top:12px;left:12px;z-index:200;background:#0f2744;border:none;color:#fff;font-size:20px;padding:6px 10px;border-radius:7px;cursor:pointer;}
+#overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99;}
+
+/* ── MAIN ── */
+#main{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column;min-height:100vh;}
+#topbar{background:var(--white);border-bottom:1px solid var(--gray-200);padding:13px 20px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:50;}
+#topbar h2{font-size:15px;font-weight:600;color:var(--gray-900);}
+#topbar .meta{font-size:11px;color:var(--gray-500);}
+#content{padding:16px;flex:1;}
+
+/* ── PAGES ── */
+.page{display:none;}
+.page.active{display:block;}
+
+/* ── CARDS ── */
+.card{background:var(--white);border-radius:var(--radius);border:1px solid var(--gray-200);padding:16px 18px;}
+.card-title{font-size:12px;font-weight:600;color:var(--gray-600);margin-bottom:13px;text-transform:uppercase;letter-spacing:.4px;}
+
+/* ── STAT GRID ── */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:18px;}
+.stat-card{background:var(--white);border-radius:var(--radius);border:1px solid var(--gray-200);padding:14px 16px;}
+.stat-card .label{font-size:10px;font-weight:600;color:var(--gray-500);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;}
+.stat-card .value{font-size:22px;font-weight:700;color:var(--gray-900);line-height:1;}
+.stat-card .sub{font-size:11px;color:var(--gray-500);margin-top:3px;}
+.stat-card.blue{border-left:3px solid var(--blue);}
+.stat-card.green{border-left:3px solid var(--green);}
+.stat-card.amber{border-left:3px solid var(--amber);}
+.stat-card.red{border-left:3px solid var(--red);}
+.stat-card.teal{border-left:3px solid var(--teal);}
+.stat-card.purple{border-left:3px solid var(--purple);}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:8px 14px;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all .15s;white-space:nowrap;}
+.btn-primary{background:var(--blue);color:#fff;}
+.btn-primary:hover{background:var(--blue-dark);}
+.btn-success{background:var(--green);color:#fff;}
+.btn-success:hover{background:var(--green-dark);}
+.btn-danger{background:var(--red);color:#fff;}
+.btn-outline{background:transparent;border:1px solid var(--gray-300);color:var(--gray-700);}
+.btn-outline:hover{background:var(--gray-100);}
+.btn-wa{background:#25d366;color:#fff;}
+.btn-wa:hover{background:#128c4b;}
+.btn-sm{padding:5px 10px;font-size:12px;}
+.btn-block{width:100%;justify-content:center;}
+
+/* ── TABLES ── */
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{background:var(--gray-50);color:var(--gray-600);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.4px;padding:9px 12px;text-align:left;border-bottom:1px solid var(--gray-200);}
+td{padding:10px 12px;border-bottom:1px solid var(--gray-100);color:var(--gray-800);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:var(--gray-50);}
+
+/* ── BADGES ── */
+.badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:10px;font-weight:600;}
+.badge-pending{background:var(--amber-light);color:var(--amber);}
+.badge-washing{background:var(--blue-light);color:var(--blue-dark);}
+.badge-ready{background:#e0f0e8;color:var(--green-dark);}
+.badge-delivered{background:var(--gray-100);color:var(--gray-600);}
+.badge-cancelled{background:var(--red-light);color:var(--red-dark);}
+.badge-paid{background:var(--green-light);color:var(--green-dark);}
+.badge-partial{background:var(--amber-light);color:var(--amber-dark);}
+.badge-unpaid{background:var(--red-light);color:var(--red-dark);}
+
+/* ── FORMS ── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.form-group{display:flex;flex-direction:column;gap:4px;}
+.form-group.full{grid-column:1/-1;}
+label{font-size:11px;font-weight:600;color:var(--gray-600);}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--gray-300);border-radius:7px;font-size:13px;color:var(--gray-800);background:var(--white);outline:none;transition:border-color .15s;font-family:inherit;}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,111,196,.12);}
+textarea{resize:vertical;min-height:60px;}
+
+/* ── MODAL ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center;padding:12px;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--white);border-radius:var(--radius);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.18);}
+.modal-header{padding:16px 20px 12px;border-bottom:1px solid var(--gray-200);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--white);z-index:1;}
+.modal-header h3{font-size:14px;font-weight:600;}
+.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:var(--gray-500);line-height:1;padding:2px 6px;border-radius:5px;}
+.modal-close:hover{background:var(--gray-100);}
+.modal-body{padding:18px 20px;}
+.modal-footer{padding:12px 20px;border-top:1px solid var(--gray-200);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;}
+
+/* ── RECEIPT / INVOICE ── */
+.receipt-box{background:var(--gray-50);border:1px dashed var(--gray-300);border-radius:8px;padding:14px;font-size:12px;line-height:1.9;}
+.receipt-row{display:flex;justify-content:space-between;}
+.receipt-total{display:flex;justify-content:space-between;font-weight:700;font-size:14px;border-top:1px solid var(--gray-300);padding-top:8px;margin-top:6px;}
+.invoice-header{text-align:center;margin-bottom:14px;}
+.invoice-header h2{font-size:18px;font-weight:700;color:var(--brand);}
+.invoice-header p{font-size:12px;color:var(--gray-600);}
+.invoice-divider{border:none;border-top:2px solid var(--brand);margin:10px 0;}
+.invoice-section{margin-bottom:10px;font-size:12px;}
+.invoice-section strong{display:block;color:var(--gray-600);font-size:10px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px;}
+.inv-table{width:100%;border-collapse:collapse;font-size:12px;margin:10px 0;}
+.inv-table th{background:#0d4a8a;color:#fff;padding:7px 10px;text-align:left;font-size:11px;}
+.inv-table td{padding:7px 10px;border-bottom:1px solid var(--gray-200);}
+.inv-total-row td{font-weight:700;background:var(--gray-50);font-size:13px;}
+.inv-paid-row td{color:var(--green-dark);font-weight:600;}
+.inv-due-row td{color:var(--red);font-weight:700;}
+
+/* ── ORDER ITEMS ── */
+.item-row{display:grid;grid-template-columns:1fr 90px 90px 75px 36px;gap:6px;align-items:start;margin-bottom:8px;background:var(--gray-50);border-radius:8px;padding:10px 12px;border:1px solid var(--gray-200);}
+.item-row .item-name{font-size:13px;font-weight:600;color:var(--gray-800);}
+.item-row .item-type{font-size:10px;color:var(--gray-500);}
+.item-row input[type=number]{padding:6px 8px;font-size:13px;}
+.item-row .item-subtotal{font-size:13px;font-weight:600;color:var(--blue-dark);text-align:right;padding-top:6px;}
+.item-col-label{font-size:10px;color:var(--gray-500);margin-bottom:3px;font-weight:600;}
+.price-edited{border-color:var(--amber)!important;background:var(--amber-light)!important;}
+.remove-item{background:none;border:none;color:var(--red);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;padding:0;width:30px;height:30px;border-radius:5px;}
+.remove-item:hover{background:var(--red-light);}
+
+/* ── PAYMENT ── */
+.payment-row{display:flex;gap:8px;align-items:center;margin-bottom:8px;background:var(--gray-50);border-radius:7px;padding:9px 12px;font-size:12px;}
+.payment-row .pmeta{flex:1;}
+.payment-row .pamt{font-weight:700;color:var(--green-dark);}
+.pay-progress{height:8px;background:var(--gray-200);border-radius:4px;overflow:hidden;margin:6px 0 4px;}
+.pay-progress-fill{height:100%;background:var(--green);border-radius:4px;transition:width .4s;}
+
+/* ── CHARTS ── */
+.chart-bar-wrap{display:flex;flex-direction:column;gap:7px;}
+.chart-bar-row{display:flex;align-items:center;gap:8px;}
+.chart-bar-label{font-size:11px;color:var(--gray-600);width:78px;text-align:right;flex-shrink:0;}
+.chart-bar-track{flex:1;background:var(--gray-100);border-radius:4px;height:16px;overflow:hidden;}
+.chart-bar-fill{height:100%;border-radius:4px;background:var(--blue);transition:width .5s;}
+.chart-bar-val{font-size:11px;font-weight:600;color:var(--gray-700);width:56px;}
+
+/* ── MISC ── */
+.flex-between{display:flex;justify-content:space-between;align-items:center;}
+.gap-8{gap:8px;}
+.mb-14{margin-bottom:14px;}
+.mb-16{margin-bottom:16px;}
+.text-sm{font-size:12px;}
+.text-muted{color:var(--gray-500);}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+.empty-state{text-align:center;padding:36px 20px;color:var(--gray-400);}
+.empty-state .big{font-size:32px;margin-bottom:8px;}
+.empty-state p{font-size:12px;}
+.search-bar{display:flex;gap:8px;margin-bottom:14px;}
+.search-bar input{flex:1;}
+.filter-select{width:140px;}
+.location-pill{display:inline-block;background:var(--blue-light);color:var(--blue-dark);font-size:11px;padding:2px 8px;border-radius:12px;margin:2px;}
+.today-highlight{background:linear-gradient(135deg,var(--blue),var(--blue-dark));color:#fff;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:13px;}
+.today-highlight b{font-weight:700;}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px;flex-wrap:wrap;gap:8px;}
+.section-head h3{font-size:13px;font-weight:600;color:var(--gray-800);}
+.tab-bar{display:flex;gap:2px;background:var(--gray-100);border-radius:8px;padding:3px;margin-bottom:16px;overflow-x:auto;}
+.tab{padding:7px 14px;border-radius:6px;font-size:12px;cursor:pointer;color:var(--gray-600);border:none;background:none;font-weight:500;white-space:nowrap;}
+.tab.active{background:var(--white);color:var(--gray-900);box-shadow:0 1px 3px rgba(0,0,0,.1);}
+#toast{position:fixed;bottom:20px;right:16px;background:var(--gray-900);color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .3s;z-index:999;pointer-events:none;max-width:280px;}
+#toast.show{opacity:1;}
+.overdue-flag{color:var(--red);font-size:10px;font-weight:600;}
+
+/* ── MOBILE ── */
+@media(max-width:768px){
+  #menu-toggle{display:block;}
+  #sidebar{transform:translateX(-100%);}
+  #sidebar.open{transform:translateX(0);}
+  #overlay.open{display:block;}
+  #main{margin-left:0;}
+  #topbar{padding:13px 16px 13px 52px;}
+  #content{padding:12px;}
+  .form-grid{grid-template-columns:1fr;}
+  .form-group.full{grid-column:1;}
+  .grid-2{grid-template-columns:1fr;}
+  .grid-3{grid-template-columns:1fr 1fr;}
+  .stat-grid{grid-template-columns:1fr 1fr;}
+  .item-row{grid-template-columns:1fr 70px 75px 60px 32px;}
+  table{font-size:12px;}
+  th,td{padding:8px 10px;}
+  .modal-footer{flex-direction:column-reverse;}
+  .modal-footer .btn{width:100%;justify-content:center;}
+  #topbar h2{font-size:14px;}
+}
+@media(max-width:480px){
+  .stat-grid{grid-template-columns:1fr 1fr;}
+  .grid-3{grid-template-columns:1fr;}
+  .stat-card .value{font-size:18px;}
+}
+
+/* ── LOGIN SCREEN ── */
+#login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;width:100%;background:linear-gradient(135deg,#0f2744 0%,#1a4a8a 100%);padding:20px;position:fixed;inset:0;z-index:1000;}
+.login-card{background:var(--white);border-radius:16px;padding:36px 30px;width:100%;max-width:380px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+.login-logo{font-size:44px;margin-bottom:10px;}
+.login-card h1{font-size:20px;font-weight:700;color:var(--brand);margin-bottom:2px;}
+.login-card p{font-size:12px;color:var(--gray-600);margin-bottom:24px;}
+.btn-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:12px 18px;border:2px solid var(--gray-200);border-radius:10px;background:var(--white);font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;color:var(--gray-800);}
+.btn-google:hover{border-color:var(--blue);background:var(--blue-light);}
+.btn-google svg{width:19px;height:19px;flex-shrink:0;}
+.btn-google:disabled{opacity:.6;cursor:not-allowed;}
+.login-footer{margin-top:18px;font-size:10px;color:var(--gray-500);}
+.login-error{background:var(--red-light);color:var(--red-dark);font-size:12px;padding:9px 12px;border-radius:7px;margin-bottom:14px;display:none;text-align:left;}
+
+/* ── SYNC BAR ── */
+#sync-bar{display:none;text-align:center;padding:6px;font-size:11px;font-weight:500;position:sticky;top:0;z-index:60;}
+
+/* ── USER SECTION (sidebar) ── */
+#sidebar .user-section{padding:11px 14px;border-top:1px solid rgba(255,255,255,.08);}
+#sidebar .user-section .uname{font-size:12px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#sidebar .user-section .uemail{font-size:10px;color:#8aaad0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:7px;}
+.btn-signout{width:100%;padding:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#c8d8f0;border-radius:6px;font-size:11px;cursor:pointer;}
+.btn-signout:hover{background:rgba(255,255,255,.14);}
+</style>
+</head>
+<body>
+
+<!-- ═══ LOGIN SCREEN ═══ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">👔</div>
+    <h1>Prestige Laundry</h1>
+    <p>& Dry Cleaning Services<br><span style="font-size:10px;color:var(--gray-400);">Gwa Kairu · 0795 082 226</span></p>
+    <div class="login-error" id="login-error"></div>
+    <button class="btn-google" id="google-signin-btn" onclick="signInWithGoogle()">
+      <svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      <span id="google-btn-text">Sign in with Google</span>
+    </button>
+    <div class="login-footer">Your data is securely stored in Google Firebase<br>and accessible only to you.</div>
+  </div>
+</div>
+
+<div id="app-shell" style="display:none;">
+<div id="sync-bar"></div>
+<button id="menu-toggle" onclick="toggleSidebar()">☰</button>
+<div id="overlay" onclick="closeSidebar()"></div>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="brand">
+    <h1>👔 Prestige Laundry</h1>
+    <p>& Dry Cleaning Services</p>
+  </div>
+  <nav>
+    <div class="nav-label">Main</div>
+    <div class="nav-item active" onclick="showPage('dashboard')"><span class="icon">📊</span> Dashboard</div>
+    <div class="nav-item" onclick="showPage('orders')"><span class="icon">📋</span> Orders</div>
+    <div class="nav-item" onclick="showPage('new-order')"><span class="icon">➕</span> New Order</div>
+    <div class="nav-label">Business</div>
+    <div class="nav-item" onclick="showPage('payments')"><span class="icon">💳</span> Payments</div>
+    <div class="nav-item" onclick="showPage('customers')"><span class="icon">👤</span> Customers</div>
+    <div class="nav-item" onclick="showPage('expenses')"><span class="icon">💸</span> Expenses</div>
+    <div class="nav-label">Reports</div>
+    <div class="nav-item" onclick="showPage('analytics')"><span class="icon">📈</span> Analytics</div>
+  </nav>
+  <div class="user-section">
+    <div class="uname" id="user-name">—</div>
+    <div class="uemail" id="user-email">—</div>
+    <button class="btn-signout" onclick="signOutUser()">Sign out</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="topbar">
+    <h2 id="page-title">Dashboard</h2>
+    <span class="meta" id="topbar-date"></span>
+  </div>
+  <div id="content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="today-highlight" id="today-summary">Loading…</div>
+      <div class="stat-grid" id="stat-grid"></div>
+      <div class="grid-2">
+        <div class="card mb-14">
+          <div class="card-title">Recent orders</div>
+          <div id="dash-recent-orders"></div>
+        </div>
+        <div class="card mb-14">
+          <div class="card-title">⚠️ Overdue / Ready for pickup</div>
+          <div id="dash-alerts"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">KGs washed — last 7 days</div>
+        <div class="chart-bar-wrap" id="kg-chart"></div>
+      </div>
+    </div>
+
+    <!-- ORDERS -->
+    <div class="page" id="page-orders">
+      <div class="search-bar">
+        <input type="text" id="order-search" placeholder="Search name or order ID…" oninput="renderOrders()">
+        <select class="filter-select" id="order-filter" onchange="renderOrders()">
+          <option value="">All statuses</option>
+          <option value="Pending">Pending</option>
+          <option value="Washing">Washing</option>
+          <option value="Ready">Ready</option>
+          <option value="Delivered">Delivered</option>
+          <option value="Cancelled">Cancelled</option>
+        </select>
+      </div>
+      <div class="card">
+        <div class="section-head">
+          <h3>All orders</h3>
+          <button class="btn btn-primary btn-sm" onclick="showPage('new-order')">➕ New order</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>ID</th><th>Customer</th><th>Items</th><th>Total</th><th>Paid</th><th>Status</th><th>Due</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="orders-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- NEW ORDER -->
+    <div class="page" id="page-new-order">
+      <div class="card" style="max-width:700px;">
+        <div class="card-title">New laundry order</div>
+        <div class="form-grid" style="margin-bottom:16px;">
+          <div class="form-group">
+            <label>Customer name *</label>
+            <input type="text" id="no-name" placeholder="e.g. Jane Wanjiku" list="customer-list">
+            <datalist id="customer-list"></datalist>
+          </div>
+          <div class="form-group">
+            <label>Phone number</label>
+            <input type="tel" id="no-phone" placeholder="e.g. 0712345678">
+          </div>
+          <div class="form-group">
+            <label>Location / Estate *</label>
+            <input type="text" id="no-location" placeholder="e.g. Westlands, Kasarani">
+          </div>
+          <div class="form-group">
+            <label>Pickup / delivery?</label>
+            <select id="no-delivery">
+              <option value="Walk-in">Walk-in (drop off)</option>
+              <option value="Pickup">I pick up from customer</option>
+              <option value="Delivery">I deliver to customer</option>
+              <option value="Both">Pickup + Delivery</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Delivery fee (KES)</label>
+            <input type="number" id="no-delivery-fee" placeholder="0" value="0" min="0" oninput="calcNewTotal()">
+          </div>
+          <div class="form-group">
+            <label>Date received *</label>
+            <input type="date" id="no-date-in">
+          </div>
+          <div class="form-group">
+            <label>Expected delivery date *</label>
+            <input type="date" id="no-date-due">
+          </div>
+          <div class="form-group">
+            <label>Notes / special instructions</label>
+            <textarea id="no-notes" placeholder="e.g. Separate whites, handle with care…"></textarea>
+          </div>
+        </div>
+
+        <!-- ITEM SELECTOR -->
+        <div style="margin-bottom:14px;">
+          <div class="section-head">
+            <h3>Order items *</h3>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-outline btn-sm" onclick="addItem('clothes')">+ Clothes</button>
+              <button class="btn btn-outline btn-sm" onclick="addItem('duvet')">+ Duvet</button>
+              <button class="btn btn-outline btn-sm" onclick="addItem('curtains')">+ Curtains</button>
+              <button class="btn btn-outline btn-sm" onclick="addItem('blanket')">+ Blanket</button>
+              <button class="btn btn-outline btn-sm" onclick="addItem('suit')">+ Suit</button>
+            </div>
+          </div>
+          <div id="order-items-list"></div>
+          <div class="empty-state" id="items-empty" style="padding:20px;">
+            <p>Tap a button above to add items to this order</p>
+          </div>
+        </div>
+
+        <!-- TOTAL RECEIPT -->
+        <div class="receipt-box" style="margin-bottom:16px;">
+          <div id="receipt-lines"></div>
+          <div class="receipt-row" style="margin-top:4px;"><span>Delivery fee</span><span id="calc-delivery">KES 0</span></div>
+          <div class="receipt-total"><span>Total estimate</span><span id="calc-total">KES 0</span></div>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="saveOrder()">💾 Save order</button>
+          <button class="btn btn-outline" onclick="clearNewOrderForm()">Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAYMENTS -->
+    <div class="page" id="page-payments">
+      <div class="stat-grid" id="payment-stats"></div>
+      <div class="card">
+        <div class="section-head">
+          <h3>Payment tracker</h3>
+          <select class="filter-select" id="pay-filter" onchange="renderPayments()">
+            <option value="">All orders</option>
+            <option value="unpaid">Unpaid</option>
+            <option value="partial">Partially paid</option>
+            <option value="paid">Fully paid</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Order ID</th><th>Customer</th><th>Total</th><th>Paid</th><th>Balance</th><th>Pay status</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="payments-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- CUSTOMERS -->
+    <div class="page" id="page-customers">
+      <div class="search-bar">
+        <input type="text" id="cust-search" placeholder="Search customers…" oninput="renderCustomers()">
+      </div>
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="card">
+          <div class="card-title">Customer locations</div>
+          <div id="location-map"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Top customers by orders</div>
+          <div id="top-customers"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-head"><h3>All customers</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Phone</th><th>Location</th><th>Orders</th><th>Total spent</th><th>Balance owed</th><th>Last order</th></tr></thead>
+            <tbody id="customers-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXPENSES -->
+    <div class="page" id="page-expenses">
+      <div class="section-head">
+        <h3>Expense tracker</h3>
+        <button class="btn btn-primary btn-sm" onclick="openExpenseModal()">➕ Add expense</button>
+      </div>
+      <div class="stat-grid" id="expense-stats"></div>
+      <div class="card">
+        <div class="card-title">All expenses</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount (KES)</th><th></th></tr></thead>
+            <tbody id="expenses-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div class="page" id="page-analytics">
+      <div class="tab-bar">
+        <button class="tab active" onclick="switchTab('weekly')">This week</button>
+        <button class="tab" onclick="switchTab('monthly')">This month</button>
+        <button class="tab" onclick="switchTab('all')">All time</button>
+      </div>
+      <div class="stat-grid" id="analytics-stats"></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Orders by status</div>
+          <div class="chart-bar-wrap" id="status-chart"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Revenue by item type</div>
+          <div class="chart-bar-wrap" id="service-chart"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <div class="card-title">Profit & delivery summary</div>
+        <div id="delivery-time-report"></div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ═══ ORDER MODAL ═══ -->
+<div class="modal-overlay" id="order-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="om-title">Order details</h3>
+      <button class="modal-close" onclick="closeModal('order-modal')">×</button>
+    </div>
+    <div class="modal-body" id="om-body"></div>
+    <div class="modal-footer" id="om-footer"></div>
+  </div>
+</div>
+
+<!-- ═══ INVOICE MODAL ═══ -->
+<div class="modal-overlay" id="invoice-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Receipt / Invoice</h3>
+      <button class="modal-close" onclick="closeModal('invoice-modal')">×</button>
+    </div>
+    <div class="modal-body" id="invoice-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('invoice-modal')">Close</button>
+      <button class="btn btn-wa" onclick="shareWhatsApp()">📲 Share on WhatsApp</button>
+      <button class="btn btn-primary" onclick="printInvoice()">🖨 Print</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PAYMENT MODAL ═══ -->
+<div class="modal-overlay" id="payment-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="pm-title">Record payment</h3>
+      <button class="modal-close" onclick="closeModal('payment-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="pm-summary" style="margin-bottom:14px;"></div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Amount received (KES) *</label>
+          <input type="number" id="pm-amount" placeholder="e.g. 500" min="0">
+        </div>
+        <div class="form-group">
+          <label>Payment method</label>
+          <select id="pm-method">
+            <option>M-Pesa</option>
+            <option>Cash</option>
+            <option>Bank transfer</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="pm-date">
+        </div>
+        <div class="form-group">
+          <label>Reference / note</label>
+          <input type="text" id="pm-ref" placeholder="e.g. Mpesa ABCD1234">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('payment-modal')">Cancel</button>
+      <button class="btn btn-success" onclick="savePayment()">✅ Record payment</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ EXPENSE MODAL ═══ -->
+<div class="modal-overlay" id="expense-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Add expense</h3>
+      <button class="modal-close" onclick="closeModal('expense-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Date *</label>
+          <input type="date" id="exp-date">
+        </div>
+        <div class="form-group">
+          <label>Amount (KES) *</label>
+          <input type="number" id="exp-amount" placeholder="e.g. 500" min="0">
+        </div>
+        <div class="form-group">
+          <label>Category *</label>
+          <select id="exp-category">
+            <option>Detergent / supplies</option>
+            <option>Water</option>
+            <option>Electricity</option>
+            <option>Delivery costs</option>
+            <option>Equipment</option>
+            <option>Rent</option>
+            <option>Staff wages</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <input type="text" id="exp-desc" placeholder="e.g. Omo 5kg bag">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('expense-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveExpense()">Save expense</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+</div><!-- /app-shell -->
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// PRICE LIST (from Prestige Laundry poster)
+// ═══════════════════════════════════════════════════════════════
+const ITEM_CATALOG = [
+  { id:'clothes',  name:'Clothes',  unit:'kg',   rate:60,  ironRate:0,   desc:'Ksh 60 per kg' },
+  { id:'duvet',    name:'Duvet',    unit:'each', rate:400, ironRate:0,   desc:'Ksh 400 each' },
+  { id:'curtains', name:'Curtains', unit:'kg',   rate:150, ironRate:0,   desc:'Ksh 150 per kg' },
+  { id:'blanket',  name:'Blanket',  unit:'each', rate:300, ironRate:0,   desc:'Ksh 300 each' },
+  { id:'suit',     name:'Suit',     unit:'each', rate:200, ironRate:50,  desc:'Ksh 200 wash + Ksh 50 ironing per piece' },
+];
+
+// ═══════════════════════════════════════════════════════════════
+// FIREBASE SETUP + AUTH (Google Sign-In via REDIRECT — works on
+// file://, localhost, and the deployed domain alike; popups are
+// blocked on file:// so we never use signInWithPopup)
+// ═══════════════════════════════════════════════════════════════
+const _fbConfig = {
+  apiKey:            "AIzaSyA6ErUpMQDoMZ3BCMAYJz_FAFZ3RG4GC5Y",
+  authDomain:        "prestige-laundry-care.firebaseapp.com",
+  projectId:         "prestige-laundry-care",
+  storageBucket:     "prestige-laundry-care.firebasestorage.app",
+  messagingSenderId: "312404942396",
+  appId:             "1:312404942396:web:5f99a9353feaacfda2ad39",
+  measurementId:     "G-NP3GRT06JB"
+};
+
+let _db = null;
+let _auth = null;
+let _fbReady = false;
+let currentUser = null;
+
+let orders   = [];
+let expenses = [];
+
+function _lsLoad(k,d){try{return JSON.parse(localStorage.getItem(k))||d;}catch{return d;}}
+function _lsSave(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function _cacheLocally(){ _lsSave('pl_orders',orders); _lsSave('pl_expenses',expenses); }
+
+function _setStatus(online){
+  let bar = document.getElementById('sync-bar');
+  if(!bar) return;
+  if(online){
+    bar.textContent='☁️ Connected to cloud — data syncing in real time';
+    bar.style.background='#e6f4ec'; bar.style.color='#1a4d2e';
+  } else {
+    bar.textContent='⚠️ Offline — changes saved locally and will sync when reconnected';
+    bar.style.background='#fef3c7'; bar.style.color='#78350f';
+  }
+  bar.style.display='block';
+  if(online) setTimeout(()=>{if(bar)bar.style.display='none';}, 4000);
+}
+
+function _showLoginError(msg){
+  const el = document.getElementById('login-error');
+  if(!el) return;
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+// ── AUTH: Google Sign-In (redirect flow) ──
+function signInWithGoogle(){
+  if(!_auth){ _showLoginError('Still connecting to Firebase — please wait a moment and try again.'); return; }
+  const btn = document.getElementById('google-signin-btn');
+  if(btn){ btn.disabled = true; document.getElementById('google-btn-text').textContent = 'Redirecting…'; }
+  const provider = new firebase.auth.GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  _auth.signInWithRedirect(provider).catch(err=>{
+    console.error('Sign-in redirect error:', err);
+    _showLoginError('Sign-in failed: ' + (err.message||err.code||'unknown error'));
+    if(btn){ btn.disabled = false; document.getElementById('google-btn-text').textContent = 'Sign in with Google'; }
+  });
+}
+
+function signOutUser(){
+  if(!confirm('Sign out?')) return;
+  _auth.signOut();
+}
+
+function _showApp(user){
+  currentUser = user;
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app-shell').style.display = 'block';
+  document.getElementById('user-name').textContent = user.displayName || 'Account';
+  document.getElementById('user-email').textContent = user.email || '';
+}
+
+function _showLogin(){
+  currentUser = null;
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app-shell').style.display = 'none';
+  const btn = document.getElementById('google-signin-btn');
+  if(btn){ btn.disabled = false; document.getElementById('google-btn-text').textContent = 'Sign in with Google'; }
+}
+
+let _ordersUnsub = null;
+let _expensesUnsub = null;
+
+function _startListeners(uid){
+  _setStatus(true);
+  const ordersCol = _db.collection('users').doc(uid).collection('orders');
+  const expensesCol = _db.collection('users').doc(uid).collection('expenses');
+
+  if(_ordersUnsub) _ordersUnsub();
+  if(_expensesUnsub) _expensesUnsub();
+
+  _ordersUnsub = ordersCol.orderBy('dateIn','desc').onSnapshot(snap=>{
+    orders = snap.docs.map(d=>({...d.data(), _docId:d.id}));
+    _cacheLocally();
+    _refreshCurrentPage();
+  }, err=>{ console.error('Orders listener error:', err); _setStatus(false); });
+
+  _expensesUnsub = expensesCol.orderBy('date','desc').onSnapshot(snap=>{
+    expenses = snap.docs.map(d=>({...d.data(), _docId:d.id}));
+    _cacheLocally();
+    _refreshCurrentPage();
+  }, err=>{ console.error('Expenses listener error:', err); });
+}
+
+function _refreshCurrentPage(){
+  const active = document.querySelector('.page.active');
+  if(!active) return;
+  const id = active.id.replace('page-','');
+  if(id==='dashboard') renderDashboard();
+  else if(id==='orders') renderOrders();
+  else if(id==='payments') renderPayments();
+  else if(id==='customers') renderCustomers();
+  else if(id==='expenses') renderExpenses();
+  else if(id==='analytics') renderAnalytics();
+}
+
+async function saveOrders(){ _cacheLocally(); }
+async function saveExpenses(){ _cacheLocally(); }
+
+function _userCol(name){
+  if(!currentUser) return null;
+  return _db.collection('users').doc(currentUser.uid).collection(name);
+}
+
+async function _dbSaveOrder(order){
+  const col = _userCol('orders');
+  if(!_fbReady || !col){ _lsSave('pl_orders',orders); return; }
+  const {_docId, ...data} = order;
+  try {
+    if(_docId){
+      await col.doc(_docId).set(data);
+    } else {
+      const ref = await col.add(data);
+      order._docId = ref.id;
+    }
+  } catch(e){
+    console.error('Save order failed:', e);
+    toast('⚠️ Cloud save failed — saved locally');
+    _lsSave('pl_orders',orders);
+  }
+}
+
+async function _dbDeleteOrder(order){
+  const col = _userCol('orders');
+  if(!_fbReady || !col || !order._docId){ _lsSave('pl_orders',orders); return; }
+  try { await col.doc(order._docId).delete(); }
+  catch(e){ console.error('Delete order failed:', e); toast('⚠️ Cloud delete failed'); }
+}
+
+async function _dbSaveExpense(expense){
+  const col = _userCol('expenses');
+  if(!_fbReady || !col){ _lsSave('pl_expenses',expenses); return; }
+  const {_docId, ...data} = expense;
+  try {
+    if(_docId){
+      await col.doc(_docId).set(data);
+    } else {
+      const ref = await col.add(data);
+      expense._docId = ref.id;
+    }
+  } catch(e){
+    console.error('Save expense failed:', e);
+    _lsSave('pl_expenses',expenses);
+  }
+}
+
+async function _dbDeleteExpense(expense){
+  const col = _userCol('expenses');
+  if(!_fbReady || !col || !expense._docId){ _lsSave('pl_expenses',expenses); return; }
+  try { await col.doc(expense._docId).delete(); }
+  catch(e){ console.error('Delete expense failed:', e); }
+}
+
+// ── Bootstrap Firebase, wire up auth state listener ──
+(function _initFirebaseAuth(){
+  if(typeof firebase === 'undefined'){
+    console.error('Firebase SDK failed to load — check your internet connection.');
+    _showLoginError('Could not load Firebase. Check your internet connection and reload the page.');
+    return;
+  }
+  try {
+    if(!firebase.apps.length) firebase.initializeApp(_fbConfig);
+    _auth = firebase.auth();
+    _db = firebase.firestore();
+    _db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+    _fbReady = true;
+
+    // Catch any pending redirect result (after returning from Google)
+    _auth.getRedirectResult().catch(err=>{
+      console.error('Redirect result error:', err);
+      if(err && err.code !== 'auth/no-auth-event'){
+        _showLoginError('Sign-in failed: ' + (err.message||err.code));
+      }
+    });
+
+    _auth.onAuthStateChanged(user=>{
+      if(user){
+        _showApp(user);
+        _startListeners(user.uid);
+        document.getElementById('topbar-date').textContent =
+          new Date().toLocaleDateString('en-KE',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
+        renderDashboard();
+      } else {
+        _showLogin();
+        if(_ordersUnsub){ _ordersUnsub(); _ordersUnsub=null; }
+        if(_expensesUnsub){ _expensesUnsub(); _expensesUnsub=null; }
+        orders=[]; expenses=[];
+      }
+    });
+  } catch(err){
+    console.error('Firebase init failed:', err);
+    _showLoginError('Firebase failed to start: ' + err.message);
+  }
+})();
+
+let currentAnalyticsTab = 'weekly';
+let currentPaymentOrderId = null;
+
+let currentAnalyticsTab = 'weekly';
+let currentPaymentOrderId = null;
+
+// ═══════════════════════════════════════════════════════════════
+// MOBILE NAV
+// ═══════════════════════════════════════════════════════════════
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('open');
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════════
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    if(n.getAttribute('onclick')&&n.getAttribute('onclick').includes("'"+id+"'"))n.classList.add('active');
+  });
+  const titles={dashboard:'Dashboard',orders:'Orders','new-order':'New Order',payments:'Payments',customers:'Customers',expenses:'Expenses',analytics:'Analytics'};
+  document.getElementById('page-title').textContent=titles[id]||id;
+  closeSidebar();
+  if(id==='dashboard')renderDashboard();
+  if(id==='orders')renderOrders();
+  if(id==='payments')renderPayments();
+  if(id==='customers')renderCustomers();
+  if(id==='expenses')renderExpenses();
+  if(id==='analytics')renderAnalytics();
+  if(id==='new-order')initNewOrderForm();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════════════
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════════════
+function fmtDate(d){if(!d)return'—';const dt=new Date(d+'T00:00:00');return dt.toLocaleDateString('en-KE',{day:'numeric',month:'short',year:'numeric'});}
+function fmtKES(n){return'KES '+Number(n||0).toLocaleString();}
+function today(){return new Date().toISOString().slice(0,10);}
+function daysBetween(a,b){return Math.round((new Date(b)-new Date(a))/86400000);}
+function uid(){return'PL'+Date.now().toString().slice(-6);}
+function isOverdue(o){return o.dateDue&&o.dateDue<today()&&!['Delivered','Cancelled'].includes(o.status);}
+
+function statusBadge(s){
+  const map={Pending:'pending',Washing:'washing',Ready:'ready',Delivered:'delivered',Cancelled:'cancelled'};
+  return`<span class="badge badge-${map[s]||'pending'}">${s}</span>`;
+}
+function payBadge(o){
+  const paid=getPaid(o);
+  if(paid>=o.total)return`<span class="badge badge-paid">Paid</span>`;
+  if(paid>0)return`<span class="badge badge-partial">Part paid</span>`;
+  return`<span class="badge badge-unpaid">Unpaid</span>`;
+}
+
+function getPaid(o){return(o.payments||[]).reduce((s,p)=>s+p.amount,0);}
+function getBalance(o){return Math.max(0,o.total-getPaid(o));}
+
+// ═══════════════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════════════
+function renderDashboard(){
+  const t=today();
+  const todayOrders=orders.filter(o=>o.dateIn===t);
+  const todayKgs=todayOrders.reduce((s,o)=>s+totalKg(o),0);
+  const pending=orders.filter(o=>['Pending','Washing'].includes(o.status)).length;
+  const overdue=orders.filter(o=>isOverdue(o)).length;
+  const totalRev=orders.filter(o=>o.status==='Delivered').reduce((s,o)=>s+o.total,0);
+  const totalPaid=orders.reduce((s,o)=>s+getPaid(o),0);
+  const totalBalance=orders.reduce((s,o)=>s+getBalance(o),0);
+  const allKgs=orders.reduce((s,o)=>s+totalKg(o),0);
+
+  document.getElementById('today-summary').innerHTML=
+    `<b>Today, ${fmtDate(t)}</b><br>${todayOrders.length} order${todayOrders.length!==1?'s':''} received · ${todayKgs.toFixed(1)} KGs · ${pending} in progress${overdue?` · <span style="color:#ffd700;">⚠️ ${overdue} overdue</span>`:''}`;
+
+  document.getElementById('stat-grid').innerHTML=`
+    <div class="stat-card blue"><div class="label">Total orders</div><div class="value">${orders.length}</div><div class="sub">All time</div></div>
+    <div class="stat-card green"><div class="label">Revenue</div><div class="value">${Number(totalPaid).toLocaleString()}</div><div class="sub">KES collected</div></div>
+    <div class="stat-card amber"><div class="label">Outstanding</div><div class="value">${Number(totalBalance).toLocaleString()}</div><div class="sub">KES owed</div></div>
+    <div class="stat-card teal"><div class="label">KGs washed</div><div class="value">${allKgs.toFixed(1)}</div><div class="sub">All time</div></div>
+  `;
+
+  const recent=[...orders].reverse().slice(0,5);
+  document.getElementById('dash-recent-orders').innerHTML=recent.length?`
+    <table style="width:100%;border-collapse:collapse;font-size:12px;">
+      <tr><th style="text-align:left;padding:5px 0;color:var(--gray-500);font-size:10px;">Customer</th><th style="text-align:left;padding:5px 0;color:var(--gray-500);font-size:10px;">Status</th><th style="text-align:right;padding:5px 0;color:var(--gray-500);font-size:10px;">Balance</th></tr>
+      ${recent.map(o=>`<tr><td style="padding:5px 0;">${o.name}</td><td style="padding:5px 0;">${statusBadge(o.status)}</td><td style="padding:5px 0;text-align:right;font-weight:600;color:${getBalance(o)>0?'var(--red)':'var(--green)'};">${getBalance(o)>0?fmtKES(getBalance(o)):'✓ Paid'}</td></tr>`).join('')}
+    </table>`:'<div class="empty-state"><p>No orders yet</p></div>';
+
+  const alerts=orders.filter(o=>isOverdue(o)||o.status==='Ready');
+  document.getElementById('dash-alerts').innerHTML=alerts.length?alerts.slice(0,5).map(o=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--gray-100);">
+      <div><div style="font-size:13px;font-weight:600;">${o.name}</div>
+      <div style="font-size:11px;color:var(--gray-500);">${o.id} · ${isOverdue(o)?`<span class="overdue-flag">OVERDUE ${fmtDate(o.dateDue)}</span>`:'Ready for pickup'}</div></div>
+      <button class="btn btn-outline btn-sm" onclick="viewOrder('${o.id}')">View</button>
+    </div>`).join('')
+    :'<div class="empty-state"><p>No alerts 🎉</p></div>';
+
+  const days=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date();d.setDate(d.getDate()-i);
+    const ds=d.toISOString().slice(0,10);
+    const kg=orders.filter(o=>o.dateIn===ds).reduce((s,o)=>s+totalKg(o),0);
+    days.push({label:d.toLocaleDateString('en-KE',{weekday:'short'}),kg});
+  }
+  const maxKg=Math.max(...days.map(d=>d.kg),1);
+  document.getElementById('kg-chart').innerHTML=days.map(d=>`
+    <div class="chart-bar-row">
+      <div class="chart-bar-label">${d.label}</div>
+      <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${(d.kg/maxKg*100).toFixed(1)}%"></div></div>
+      <div class="chart-bar-val">${d.kg.toFixed(1)} kg</div>
+    </div>`).join('');
+}
+
+function totalKg(o){
+  return(o.items||[]).filter(i=>i.unit==='kg').reduce((s,i)=>s+(parseFloat(i.qty)||0),0);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ORDERS
+// ═══════════════════════════════════════════════════════════════
+function renderOrders(){
+  const q=(document.getElementById('order-search')?.value||'').toLowerCase();
+  const f=document.getElementById('order-filter')?.value||'';
+  const filtered=[...orders].reverse().filter(o=>{
+    const mQ=!q||o.name.toLowerCase().includes(q)||(o.id||'').toLowerCase().includes(q);
+    const mF=!f||o.status===f;
+    return mQ&&mF;
+  });
+  const tbody=document.getElementById('orders-tbody');
+  if(!filtered.length){tbody.innerHTML='<tr><td colspan="8" class="empty-state">No orders found</td></tr>';return;}
+  tbody.innerHTML=filtered.map(o=>{
+    const bal=getBalance(o);
+    return`<tr>
+      <td><code style="font-size:10px;color:var(--blue)">${o.id}</code>${isOverdue(o)?'<br><span class="overdue-flag">OVERDUE</span>':''}</td>
+      <td><b>${o.name}</b><br><span style="font-size:10px;color:var(--gray-500)">${o.location||''}</span></td>
+      <td style="font-size:11px;">${(o.items||[]).map(i=>`${i.name}×${i.qty}${i.unit}`).join(', ')}</td>
+      <td>${fmtKES(o.total)}</td>
+      <td style="color:${bal>0?'var(--red)':'var(--green)'};">${bal>0?fmtKES(bal):'✓'}</td>
+      <td>${statusBadge(o.status)}</td>
+      <td>${fmtDate(o.dateDue)}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-outline btn-sm" onclick="viewOrder('${o.id}')">View</button>
+      </td>
+    </tr>`;}).join('');
+}
+
+function viewOrder(id){
+  const o=orders.find(x=>x.id===id);
+  if(!o)return;
+  const paid=getPaid(o);const bal=getBalance(o);
+  document.getElementById('om-title').textContent=`${o.id} · ${o.name}`;
+  document.getElementById('om-body').innerHTML=`
+    <div class="form-grid" style="margin-bottom:12px;">
+      <div><div class="label" style="font-size:10px;color:var(--gray-500);font-weight:600;margin-bottom:2px;">Customer</div><div style="font-weight:600;">${o.name}</div></div>
+      <div><div class="label" style="font-size:10px;color:var(--gray-500);font-weight:600;margin-bottom:2px;">Phone</div><div>${o.phone||'—'}</div></div>
+      <div><div class="label" style="font-size:10px;color:var(--gray-500);font-weight:600;margin-bottom:2px;">Location</div><div>${o.location||'—'}</div></div>
+      <div><div class="label" style="font-size:10px;color:var(--gray-500);font-weight:600;margin-bottom:2px;">Delivery type</div><div>${o.delivery||'—'}</div></div>
+      <div><div class="label" style="font-size:10px;color:var(--gray-500);font-weight:600;margin-bottom:2px;">Date received</div><div>${fmtDate(o.dateIn)}</div></div>
+      <div><div class="label" style="font-size:10px;color:var(--gray-500);font-weight:600;margin-bottom:2px;">Due date</div><div>${fmtDate(o.dateDue)}${isOverdue(o)?'<span class="overdue-flag" style="margin-left:6px;">OVERDUE</span>':''}</div></div>
+    </div>
+    ${o.notes?`<div style="background:var(--gray-50);border-radius:7px;padding:9px 12px;font-size:12px;margin-bottom:12px;"><b>Notes:</b> ${o.notes}</div>`:''}
+    <div class="receipt-box" style="margin-bottom:12px;">
+      ${(o.items||[]).map(i=>`<div class="receipt-row"><span>${i.name} (${i.qty}${i.unit}${i.ironing?' + ironing':''})</span><span>${fmtKES(i.subtotal)}</span></div>`).join('')}
+      <div class="receipt-row"><span>Delivery fee</span><span>${fmtKES(o.deliveryFee)}</span></div>
+      <div class="receipt-total"><span>Total</span><span>${fmtKES(o.total)}</span></div>
+    </div>
+    <!-- Payment progress -->
+    <div style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+        <span style="color:var(--gray-600);">Paid: <b style="color:var(--green);">${fmtKES(paid)}</b></span>
+        <span style="color:var(--gray-600);">Balance: <b style="color:${bal>0?'var(--red)':'var(--green)'};">${bal>0?fmtKES(bal):'Cleared ✓'}</b></span>
+      </div>
+      <div class="pay-progress"><div class="pay-progress-fill" style="width:${Math.min(100,o.total?paid/o.total*100:0).toFixed(0)}%"></div></div>
+      ${(o.payments||[]).map(p=>`<div class="payment-row"><div class="pmeta"><b>${p.method}</b> · ${fmtDate(p.date)}${p.ref?' · '+p.ref:''}</div><div class="pamt">${fmtKES(p.amount)}</div></div>`).join('')}
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+      <label style="font-size:11px;font-weight:600;color:var(--gray-600);white-space:nowrap;">Update status:</label>
+      <select id="status-select" style="flex:1;">
+        ${['Pending','Washing','Ready','Delivered','Cancelled'].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}
+      </select>
+    </div>
+  `;
+  document.getElementById('om-footer').innerHTML=`
+    <button class="btn btn-outline btn-sm" onclick="deleteOrder('${o.id}')">🗑 Delete</button>
+    <button class="btn btn-outline" onclick="openInvoice('${o.id}')">🧾 Receipt</button>
+    ${bal>0?`<button class="btn btn-success btn-sm" onclick="openPaymentModal('${o.id}')">💳 Pay</button>`:''}
+    <button class="btn btn-primary" onclick="updateOrderStatus('${o.id}')">Save status</button>
+  `;
+  document.getElementById('order-modal').classList.add('open');
+}
+
+async function updateOrderStatus(id){
+  const o=orders.find(x=>x.id===id);
+  const s=document.getElementById('status-select').value;
+  o.status=s;
+  if(s==='Delivered'&&!o.dateDelivered)o.dateDelivered=today();
+  closeModal('order-modal');renderOrders();renderDashboard();
+  toast(`Order ${id} → ${s}`);
+  await _dbSaveOrder(o);
+}
+
+async function deleteOrder(id){
+  if(!confirm('Delete this order? Cannot be undone.'))return;
+  const o=orders.find(x=>x.id===id);
+  orders=orders.filter(o=>o.id!==id);
+  closeModal('order-modal');renderOrders();renderDashboard();
+  toast('Order deleted');
+  if(o) await _dbDeleteOrder(o);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// NEW ORDER  (item-based)
+// ═══════════════════════════════════════════════════════════════
+let newOrderItems=[];
+
+function initNewOrderForm(){
+  document.getElementById('no-date-in').value=today();
+  const due=new Date();due.setDate(due.getDate()+2);
+  document.getElementById('no-date-due').value=due.toISOString().slice(0,10);
+  const names=[...new Set(orders.map(o=>o.name))];
+  document.getElementById('customer-list').innerHTML=names.map(n=>`<option value="${n}">`).join('');
+  newOrderItems=[];
+  renderItemsList();
+}
+
+function addItem(itemId){
+  const cat=ITEM_CATALOG.find(x=>x.id===itemId);
+  if(!cat)return;
+  // check if already added (for kg items, allow multiple? No — just increment)
+  const existing=newOrderItems.find(i=>i.id===itemId);
+  if(existing){existing.qty++;calcItemSubtotal(existing);renderItemsList();calcNewTotal();return;}
+  const item={id:itemId,name:cat.name,unit:cat.unit,rate:cat.rate,ironRate:cat.ironRate,qty:1,ironing:false,subtotal:cat.rate};
+  newOrderItems.push(item);
+  renderItemsList();calcNewTotal();
+}
+
+function calcItemSubtotal(item){
+  item.subtotal=item.rate*(parseFloat(item.qty)||0)+(item.ironing&&item.ironRate?(item.ironRate*(parseFloat(item.qty)||0)):0);
+}
+
+function renderItemsList(){
+  const list=document.getElementById('order-items-list');
+  const empty=document.getElementById('items-empty');
+  if(!newOrderItems.length){list.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  // Column header row
+  list.innerHTML=`<div style="display:grid;grid-template-columns:1fr 90px 90px 75px 36px;gap:6px;padding:0 12px 4px;font-size:10px;font-weight:600;color:var(--gray-500);text-transform:uppercase;letter-spacing:.4px;">
+    <div>Item</div><div>Price / unit</div><div>Qty</div><div style="text-align:right;">Subtotal</div><div></div>
+  </div>`+newOrderItems.map((item,idx)=>{
+    const defaultRate=ITEM_CATALOG.find(x=>x.id===item.id)?.rate||item.rate;
+    const priceEdited=item.rate!==defaultRate;
+    return`<div class="item-row">
+      <div>
+        <div class="item-name">${item.name}</div>
+        <div class="item-type">Default: Ksh ${defaultRate}/${item.unit}</div>
+        ${item.ironRate?`<label style="font-size:11px;font-weight:400;display:flex;align-items:center;gap:4px;margin-top:4px;cursor:pointer;"><input type="checkbox" ${item.ironing?'checked':''} onchange="toggleIroning(${idx},this.checked)" style="width:auto;accent-color:var(--blue)"> +Ironing (Ksh ${item.ironRate}/${item.unit})</label>`:''}
+      </div>
+      <div>
+        <input type="number" value="${item.rate}" min="0" step="1"
+          class="${priceEdited?'price-edited':''}"
+          oninput="updateItemRate(${idx},this.value);this.classList.toggle('price-edited',parseFloat(this.value)!==${defaultRate})"
+          style="text-align:center;" title="Edit price per ${item.unit}">
+        <div style="font-size:10px;color:var(--gray-500);margin-top:2px;text-align:center;">Ksh/${item.unit}</div>
+      </div>
+      <div>
+        <input type="number" value="${item.qty}" min="0.5" step="${item.unit==='kg'?'0.5':'1'}"
+          oninput="updateItemQty(${idx},this.value)" style="text-align:center;">
+        <div style="font-size:10px;color:var(--gray-500);margin-top:2px;text-align:center;">${item.unit==='kg'?'kg':'pcs'}</div>
+      </div>
+      <div class="item-subtotal">${fmtKES(item.subtotal)}</div>
+      <button class="remove-item" onclick="removeItem(${idx})" title="Remove">×</button>
+    </div>`;}).join('');
+}
+
+function updateItemQty(idx,val){
+  newOrderItems[idx].qty=parseFloat(val)||0;
+  calcItemSubtotal(newOrderItems[idx]);
+  renderItemsList();calcNewTotal();
+}
+function updateItemRate(idx,val){
+  newOrderItems[idx].rate=parseFloat(val)||0;
+  calcItemSubtotal(newOrderItems[idx]);
+  // update subtotal display without full re-render (to keep focus in price field)
+  const rows=document.querySelectorAll('.item-row');
+  if(rows[idx]){
+    const sub=rows[idx].querySelector('.item-subtotal');
+    if(sub)sub.textContent=fmtKES(newOrderItems[idx].subtotal);
+  }
+  calcNewTotal();
+}
+function toggleIroning(idx,checked){
+  newOrderItems[idx].ironing=checked;
+  calcItemSubtotal(newOrderItems[idx]);
+  renderItemsList();calcNewTotal();
+}
+function removeItem(idx){
+  newOrderItems.splice(idx,1);
+  renderItemsList();calcNewTotal();
+}
+
+function calcNewTotal(){
+  const deliveryFee=parseFloat(document.getElementById('no-delivery-fee')?.value)||0;
+  const lines=document.getElementById('receipt-lines');
+  if(!lines)return;
+  const itemsTotal=newOrderItems.reduce((s,i)=>s+(i.subtotal||0),0);
+  lines.innerHTML=newOrderItems.map(i=>`<div class="receipt-row"><span>${i.name} (${i.qty}${i.unit}${i.ironing?' + ironing':''})</span><span>${fmtKES(i.subtotal)}</span></div>`).join('');
+  document.getElementById('calc-delivery').textContent=fmtKES(deliveryFee);
+  document.getElementById('calc-total').textContent=fmtKES(itemsTotal+deliveryFee);
+}
+
+async function saveOrder(){
+  const name=document.getElementById('no-name').value.trim();
+  const location=document.getElementById('no-location').value.trim();
+  const dateIn=document.getElementById('no-date-in').value;
+  const dateDue=document.getElementById('no-date-due').value;
+  if(!name||!location||!dateIn||!dateDue){toast('⚠️ Fill in all required fields');return;}
+  if(!newOrderItems.length){toast('⚠️ Add at least one item');return;}
+  const deliveryFee=parseFloat(document.getElementById('no-delivery-fee').value)||0;
+  const itemsTotal=newOrderItems.reduce((s,i)=>s+(i.subtotal||0),0);
+  const order={
+    id:uid(),name,location,
+    phone:document.getElementById('no-phone').value.trim(),
+    delivery:document.getElementById('no-delivery').value,
+    items:newOrderItems.map(i=>({...i})),
+    notes:document.getElementById('no-notes').value.trim(),
+    dateIn,dateDue,dateDelivered:null,
+    deliveryFee,itemsTotal,total:itemsTotal+deliveryFee,
+    status:'Pending',payments:[],
+    createdAt: new Date().toISOString(),
+  };
+  // Optimistically add to local array so UI updates immediately
+  orders.unshift(order);
+  toast(`✅ Order ${order.id} saved for ${name}`);
+  clearNewOrderForm();showPage('orders');
+  // Then persist to Firestore (listeners will re-sync)
+  await _dbSaveOrder(order);
+}
+
+function clearNewOrderForm(){
+  ['no-name','no-phone','no-location','no-notes','no-delivery-fee'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  initNewOrderForm();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INVOICE / RECEIPT
+// ═══════════════════════════════════════════════════════════════
+let currentInvoiceOrderId=null;
+
+function openInvoice(id){
+  currentInvoiceOrderId=id;
+  const o=orders.find(x=>x.id===id);if(!o)return;
+  const paid=getPaid(o);const bal=getBalance(o);
+  document.getElementById('invoice-body').innerHTML=`
+    <div id="printable-invoice">
+      <div class="invoice-header">
+        <div style="font-size:24px;">👔</div>
+        <h2>PRESTIGE LAUNDRY</h2>
+        <p>& Dry Cleaning Services</p>
+        <p>📞 0795 082 226 · 📍 Gwa Kairu</p>
+        <p style="font-size:10px;color:var(--gray-400);">Expert Care for Every Fiber. Everyday Fresh.</p>
+      </div>
+      <hr class="invoice-divider">
+      <div class="invoice-section">
+        <strong>Receipt / Invoice</strong>
+        <div style="display:flex;justify-content:space-between;">
+          <span>Order ID: <b>${o.id}</b></span>
+          <span>Date: <b>${fmtDate(o.dateIn)}</b></span>
+        </div>
+        <div>Due: <b>${fmtDate(o.dateDue)}</b></div>
+      </div>
+      <hr style="border:none;border-top:1px solid var(--gray-200);margin:8px 0;">
+      <div class="invoice-section">
+        <strong>Order Reference</strong>
+        <div><b>Order ID: ${o.id}</b></div>
+        <div>Delivery: ${o.delivery}</div>
+        ${o.notes?`<div style="font-size:11px;color:var(--gray-600);margin-top:3px;">Note: ${o.notes}</div>`:''}
+      </div>
+      <table class="inv-table">
+        <thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead>
+        <tbody>
+          ${(o.items||[]).map(i=>`
+            <tr><td>${i.name}${i.ironing?' + Ironing':''}</td>
+            <td>${i.qty} ${i.unit}</td>
+            <td>Ksh ${i.ironing?(i.rate+i.ironRate):i.rate}/${i.unit}</td>
+            <td>${fmtKES(i.subtotal)}</td></tr>`).join('')}
+          ${o.deliveryFee?`<tr><td>Delivery fee</td><td>—</td><td>—</td><td>${fmtKES(o.deliveryFee)}</td></tr>`:''}
+        </tbody>
+        <tfoot>
+          <tr class="inv-total-row"><td colspan="3"><b>TOTAL</b></td><td><b>${fmtKES(o.total)}</b></td></tr>
+          ${paid>0?`<tr class="inv-paid-row"><td colspan="3">Amount paid</td><td>${fmtKES(paid)}</td></tr>`:''}
+          ${bal>0?`<tr class="inv-due-row"><td colspan="3"><b>BALANCE DUE</b></td><td><b>${fmtKES(bal)}</b></td></tr>`:
+            `<tr class="inv-paid-row"><td colspan="3"><b>PAID IN FULL ✓</b></td><td><b>${fmtKES(o.total)}</b></td></tr>`}
+        </tfoot>
+      </table>
+      <div style="text-align:center;font-size:11px;color:var(--gray-500);margin-top:12px;border-top:1px dashed var(--gray-300);padding-top:10px;">
+        Thank you for choosing Prestige Laundry!<br>
+        For queries, call 0795 082 226
+      </div>
+    </div>`;
+  closeModal('order-modal');
+  document.getElementById('invoice-modal').classList.add('open');
+}
+
+function buildWhatsAppText(id){
+  const o=orders.find(x=>x.id===id);if(!o)return'';
+  const paid=getPaid(o);const bal=getBalance(o);
+  let msg=`*PRESTIGE LAUNDRY & DRY CLEANING*\n`;
+  msg+=`📞 0795 082 226 | 📍 Gwa Kairu\n`;
+  msg+=`${'─'.repeat(30)}\n`;
+  msg+=`*RECEIPT / INVOICE*\n`;
+  msg+=`Order ID: *${o.id}*\n`;
+  msg+=`Date in: ${fmtDate(o.dateIn)}\n`;
+  msg+=`Due date: ${fmtDate(o.dateDue)}\n`;
+  msg+=`${'─'.repeat(30)}\n`;
+  msg+=`*ITEMS*\n`;
+  (o.items||[]).forEach(i=>{
+    msg+=`• ${i.name}${i.ironing?' + Ironing':''} — ${i.qty}${i.unit} @ Ksh ${i.ironing?(i.rate+i.ironRate):i.rate} = *${fmtKES(i.subtotal)}*\n`;
+  });
+  if(o.deliveryFee)msg+=`• Delivery fee: *${fmtKES(o.deliveryFee)}*\n`;
+  msg+=`${'─'.repeat(30)}\n`;
+  msg+=`*TOTAL: ${fmtKES(o.total)}*\n`;
+  if(paid>0)msg+=`Paid: ${fmtKES(paid)}\n`;
+  if(bal>0)msg+=`*Balance due: ${fmtKES(bal)}*\n`;
+  else msg+=`✅ *PAID IN FULL*\n`;
+  msg+=`${'─'.repeat(30)}\n`;
+  msg+=`_Thank you for choosing Prestige Laundry!_`;
+  return msg;
+}
+
+function shareWhatsApp(){
+  const txt=buildWhatsAppText(currentInvoiceOrderId);
+  const url='https://wa.me/?text='+encodeURIComponent(txt);
+  window.open(url,'_blank');
+}
+
+function printInvoice(){
+  const o=orders.find(x=>x.id===currentInvoiceOrderId);
+  if(!o)return;
+  const paid=getPaid(o);const bal=getBalance(o);
+  const w=window.open('','_blank','width=700,height=900');
+  w.document.write(`<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Receipt ${o.id} — Prestige Laundry</title>
+<style>
+  @page{size:A5 portrait;margin:12mm 10mm;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#1a1a1a;background:#fff;}
+  /* Header */
+  .hd{text-align:center;padding-bottom:10px;border-bottom:3px solid #0d4a8a;margin-bottom:10px;}
+  .hd-logo{font-size:28px;line-height:1;}
+  .hd h1{font-size:20px;font-weight:900;color:#0d4a8a;letter-spacing:1px;margin:4px 0 2px;}
+  .hd .tagline{font-size:9px;color:#666;letter-spacing:.5px;text-transform:uppercase;}
+  .hd .contact{font-size:11px;margin-top:4px;color:#444;}
+  /* Meta row */
+  .meta-row{display:flex;justify-content:space-between;background:#f0f5ff;border-radius:5px;padding:7px 10px;margin-bottom:10px;font-size:11px;}
+  .meta-row .field{display:flex;flex-direction:column;gap:2px;}
+  .meta-row .field span:first-child{font-size:9px;color:#888;text-transform:uppercase;letter-spacing:.4px;}
+  .meta-row .field span:last-child{font-weight:700;color:#0d4a8a;}
+  /* Items table */
+  table{width:100%;border-collapse:collapse;margin-bottom:8px;font-size:11px;}
+  thead tr{background:#0d4a8a;color:#fff;}
+  thead th{padding:7px 8px;text-align:left;font-size:10px;font-weight:700;letter-spacing:.3px;}
+  thead th:last-child{text-align:right;}
+  tbody tr:nth-child(even){background:#f8f9fa;}
+  tbody td{padding:7px 8px;border-bottom:1px solid #e9ecef;vertical-align:top;}
+  tbody td:last-child{text-align:right;font-weight:600;}
+  /* Totals */
+  .totals{border-top:2px solid #0d4a8a;margin-top:4px;}
+  .tot-row{display:flex;justify-content:space-between;padding:5px 8px;font-size:12px;}
+  .tot-row.grand{background:#0d4a8a;color:#fff;font-weight:700;font-size:14px;border-radius:4px;margin-top:4px;padding:8px 10px;}
+  .tot-row.paid{color:#1a4d2e;background:#e6f4ec;border-radius:4px;margin-top:2px;padding:6px 10px;font-weight:600;}
+  .tot-row.balance{color:#c0392b;background:#fdecea;border-radius:4px;margin-top:2px;padding:6px 10px;font-weight:700;}
+  .tot-row.cleared{color:#1a4d2e;background:#e6f4ec;border-radius:4px;margin-top:2px;padding:6px 10px;font-weight:700;}
+  /* Payments */
+  .pmts{margin:8px 0;font-size:11px;}
+  .pmts .pmt-title{font-size:9px;color:#888;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px;}
+  .pmt-row{display:flex;justify-content:space-between;padding:4px 8px;border-bottom:1px solid #f1f3f5;color:#444;}
+  .pmt-row span:last-child{font-weight:600;color:#1a4d2e;}
+  /* Notes */
+  .notes-box{background:#fffbeb;border-left:3px solid #b45309;padding:6px 10px;font-size:11px;margin:8px 0;color:#78350f;border-radius:0 4px 4px 0;}
+  /* Footer */
+  .footer{text-align:center;margin-top:14px;padding-top:10px;border-top:1px dashed #ccc;font-size:10px;color:#888;line-height:1.7;}
+  .footer strong{display:block;color:#0d4a8a;font-size:12px;margin-bottom:3px;}
+  /* Print controls */
+  .no-print{margin:16px 0;text-align:center;}
+  .no-print button{background:#0d4a8a;color:#fff;border:none;padding:10px 28px;border-radius:6px;font-size:13px;cursor:pointer;margin:0 6px;}
+  .no-print button.sec{background:#fff;color:#0d4a8a;border:2px solid #0d4a8a;}
+  @media print{.no-print{display:none;}body{font-size:11px;}}
+  /* Status stamp */
+  .stamp{display:inline-block;border:2px solid;border-radius:4px;padding:2px 10px;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;}
+  .stamp.paid{border-color:#1a4d2e;color:#1a4d2e;}
+  .stamp.unpaid{border-color:#c0392b;color:#c0392b;}
+  .stamp.partial{border-color:#b45309;color:#b45309;}
+</style>
+</head>
+<body>
+<div class="no-print">
+  <button onclick="window.print()">🖨️ Print / Save as PDF</button>
+  <button class="sec" onclick="window.close()">Close</button>
+  <p style="margin-top:8px;font-size:11px;color:#888;">To save as PDF: choose "Save as PDF" in the print dialog destination</p>
+</div>
+
+<div class="hd">
+  <div class="hd-logo">👔</div>
+  <h1>PRESTIGE LAUNDRY</h1>
+  <div class="tagline">& Dry Cleaning Services</div>
+  <div class="contact">📞 0795 082 226 &nbsp;|&nbsp; 📍 Gwa Kairu</div>
+</div>
+
+<div style="text-align:center;margin-bottom:8px;">
+  <span class="stamp ${paid>=o.total?'paid':paid>0?'partial':'unpaid'}">${paid>=o.total?'✓ Paid in Full':paid>0?'Partially Paid':'Unpaid'}</span>
+</div>
+
+<div class="meta-row">
+  <div class="field"><span>Order ID</span><span>${o.id}</span></div>
+  <div class="field"><span>Date Received</span><span>${fmtDate(o.dateIn)}</span></div>
+  <div class="field"><span>Due Date</span><span>${fmtDate(o.dateDue)}</span></div>
+  <div class="field"><span>Delivery</span><span>${o.delivery||'—'}</span></div>
+</div>
+
+${o.notes?`<div class="notes-box">📝 <b>Note:</b> ${o.notes}</div>`:''}
+
+<table>
+  <thead><tr>
+    <th>Item / Service</th>
+    <th>Qty</th>
+    <th>Unit Price</th>
+    <th>Amount (KES)</th>
+  </tr></thead>
+  <tbody>
+    ${(o.items||[]).map(i=>`
+    <tr>
+      <td>${i.name}${i.ironing?'<br><span style="font-size:10px;color:#888;">+ Ironing included</span>':''}</td>
+      <td>${i.qty} ${i.unit}</td>
+      <td>Ksh ${i.ironing?(i.rate+i.ironRate):i.rate}/${i.unit}</td>
+      <td>${Number(i.subtotal).toLocaleString()}</td>
+    </tr>`).join('')}
+    ${o.deliveryFee?`<tr><td colspan="3">Delivery fee</td><td>${Number(o.deliveryFee).toLocaleString()}</td></tr>`:''}
+  </tbody>
+</table>
+
+<div class="totals">
+  <div class="tot-row grand"><span>TOTAL</span><span>KES ${Number(o.total).toLocaleString()}</span></div>
+  ${paid>0?`<div class="tot-row paid"><span>Amount Paid</span><span>KES ${Number(paid).toLocaleString()}</span></div>`:''}
+  ${bal>0
+    ?`<div class="tot-row balance"><span>⚠ BALANCE DUE</span><span>KES ${Number(bal).toLocaleString()}</span></div>`
+    :`<div class="tot-row cleared"><span>✓ PAID IN FULL</span><span>KES ${Number(o.total).toLocaleString()}</span></div>`}
+</div>
+
+${(o.payments||[]).length?`
+<div class="pmts">
+  <div class="pmt-title">Payment history</div>
+  ${(o.payments).map(p=>`<div class="pmt-row"><span>${p.method} · ${fmtDate(p.date)}${p.ref?' · '+p.ref:''}</span><span>KES ${Number(p.amount).toLocaleString()}</span></div>`).join('')}
+</div>`:''}
+
+<div class="footer">
+  <strong>Thank you for choosing Prestige Laundry!</strong>
+  For any queries, please call <b>0795 082 226</b><br>
+  Expert Care for Every Fiber. Everyday Fresh.
+</div>
+
+<script>
+  // Auto-trigger print dialog after a short delay so styles fully load
+  window.onload=function(){setTimeout(function(){window.print();},600);}
+<\/script>
+</body></html>`);
+  w.document.close();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PAYMENTS
+// ═══════════════════════════════════════════════════════════════
+function openPaymentModal(id){
+  currentPaymentOrderId=id;
+  const o=orders.find(x=>x.id===id);if(!o)return;
+  const bal=getBalance(o);
+  document.getElementById('pm-title').textContent=`Payment — ${o.id} · ${o.name}`;
+  document.getElementById('pm-summary').innerHTML=`
+    <div class="receipt-box">
+      <div class="receipt-row"><span>Order total</span><span>${fmtKES(o.total)}</span></div>
+      <div class="receipt-row"><span>Already paid</span><span>${fmtKES(getPaid(o))}</span></div>
+      <div class="receipt-total"><span>Balance due</span><span style="color:var(--red);">${fmtKES(bal)}</span></div>
+    </div>`;
+  document.getElementById('pm-amount').value=bal;
+  document.getElementById('pm-date').value=today();
+  document.getElementById('pm-ref').value='';
+  closeModal('order-modal');
+  document.getElementById('payment-modal').classList.add('open');
+}
+
+async function savePayment(){
+  const amount=parseFloat(document.getElementById('pm-amount').value)||0;
+  if(!amount){toast('⚠️ Enter an amount');return;}
+  const o=orders.find(x=>x.id===currentPaymentOrderId);
+  if(!o)return;
+  if(!o.payments)o.payments=[];
+  o.payments.push({amount,method:document.getElementById('pm-method').value,date:document.getElementById('pm-date').value,ref:document.getElementById('pm-ref').value.trim()});
+  if(getPaid(o)>=o.total&&o.status!=='Delivered')o.status='Delivered',o.dateDelivered=o.dateDelivered||today();
+  closeModal('payment-modal');
+  renderPayments();renderDashboard();
+  toast(`✅ ${fmtKES(amount)} recorded`);
+  await _dbSaveOrder(o);
+}
+
+function renderPayments(){
+  const f=document.getElementById('pay-filter')?.value||'';
+  const filtered=[...orders].reverse().filter(o=>{
+    if(!f)return true;
+    const paid=getPaid(o);
+    if(f==='unpaid')return paid===0;
+    if(f==='partial')return paid>0&&paid<o.total;
+    if(f==='paid')return paid>=o.total;
+    return true;
+  });
+
+  const totalRev=orders.filter(o=>o.status==='Delivered').reduce((s,o)=>s+o.total,0);
+  const totalCollected=orders.reduce((s,o)=>s+getPaid(o),0);
+  const totalOwed=orders.reduce((s,o)=>s+getBalance(o),0);
+  document.getElementById('payment-stats').innerHTML=`
+    <div class="stat-card green"><div class="label">Collected</div><div class="value">${Number(totalCollected).toLocaleString()}</div><div class="sub">KES total payments</div></div>
+    <div class="stat-card red"><div class="label">Outstanding</div><div class="value">${Number(totalOwed).toLocaleString()}</div><div class="sub">KES owed by customers</div></div>
+    <div class="stat-card blue"><div class="label">Orders billed</div><div class="value">${orders.length}</div><div class="sub">Total orders</div></div>
+  `;
+
+  const tbody=document.getElementById('payments-tbody');
+  if(!filtered.length){tbody.innerHTML='<tr><td colspan="7" class="empty-state">No orders</td></tr>';return;}
+  tbody.innerHTML=filtered.map(o=>{
+    const paid=getPaid(o);const bal=getBalance(o);
+    return`<tr>
+      <td><code style="font-size:10px;color:var(--blue)">${o.id}</code></td>
+      <td><b>${o.name}</b></td>
+      <td>${fmtKES(o.total)}</td>
+      <td style="color:var(--green);">${fmtKES(paid)}</td>
+      <td style="color:${bal>0?'var(--red)':'var(--green);'};">${bal>0?fmtKES(bal):'—'}</td>
+      <td>${payBadge(o)}</td>
+      <td style="white-space:nowrap;">
+        ${bal>0?`<button class="btn btn-success btn-sm" onclick="openPaymentModal('${o.id}')">💳 Pay</button>`:''}
+        <button class="btn btn-outline btn-sm" onclick="openInvoice('${o.id}')">🧾</button>
+      </td>
+    </tr>`;}).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CUSTOMERS
+// ═══════════════════════════════════════════════════════════════
+function renderCustomers(){
+  const q=(document.getElementById('cust-search')?.value||'').toLowerCase();
+  const custMap={};
+  orders.forEach(o=>{
+    if(!custMap[o.name])custMap[o.name]={name:o.name,phone:o.phone||'—',locations:new Set(),orders:0,kgs:0,spent:0,balance:0,lastOrder:''};
+    const c=custMap[o.name];
+    c.orders++;c.kgs+=totalKg(o);
+    c.spent+=getPaid(o);c.balance+=getBalance(o);
+    if(o.location)c.locations.add(o.location);
+    if(!c.lastOrder||o.dateIn>c.lastOrder)c.lastOrder=o.dateIn;
+  });
+  const custs=Object.values(custMap).filter(c=>!q||c.name.toLowerCase().includes(q));
+  const locCount={};
+  orders.forEach(o=>{if(o.location)locCount[o.location]=(locCount[o.location]||0)+1;});
+  const locs=Object.entries(locCount).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('location-map').innerHTML=locs.length
+    ?locs.map(([loc,cnt])=>`<span class="location-pill">${loc} (${cnt})</span>`).join(' ')
+    :'<p class="text-muted text-sm">No location data</p>';
+  const top5=[...custs].sort((a,b)=>b.orders-a.orders).slice(0,5);
+  const maxOrd=top5[0]?.orders||1;
+  document.getElementById('top-customers').innerHTML=top5.length?top5.map(c=>`
+    <div class="chart-bar-row" style="margin-bottom:5px;">
+      <div class="chart-bar-label" style="width:90px;">${c.name.split(' ')[0]}</div>
+      <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${(c.orders/maxOrd*100).toFixed(0)}%;background:var(--green)"></div></div>
+      <div class="chart-bar-val">${c.orders} orders</div>
+    </div>`).join(''):'<p class="text-muted text-sm">No data yet</p>';
+  const tbody=document.getElementById('customers-tbody');
+  if(!custs.length){tbody.innerHTML='<tr><td colspan="7" class="empty-state">No customers yet</td></tr>';return;}
+  tbody.innerHTML=custs.sort((a,b)=>b.orders-a.orders).map(c=>`
+    <tr>
+      <td><b>${c.name}</b></td>
+      <td>${c.phone}</td>
+      <td>${[...c.locations].join(', ')||'—'}</td>
+      <td>${c.orders}</td>
+      <td>${fmtKES(c.spent)}</td>
+      <td style="color:${c.balance>0?'var(--red)':'var(--green)'};">${c.balance>0?fmtKES(c.balance):'✓ Cleared'}</td>
+      <td>${fmtDate(c.lastOrder)}</td>
+    </tr>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EXPENSES
+// ═══════════════════════════════════════════════════════════════
+function openExpenseModal(){
+  document.getElementById('exp-date').value=today();
+  document.getElementById('exp-amount').value='';
+  document.getElementById('exp-desc').value='';
+  document.getElementById('expense-modal').classList.add('open');
+}
+async function saveExpense(){
+  const date=document.getElementById('exp-date').value;
+  const amount=parseFloat(document.getElementById('exp-amount').value);
+  if(!date||!amount){toast('⚠️ Date and amount required');return;}
+  const expense={id:'EXP'+Date.now().toString().slice(-6),date,category:document.getElementById('exp-category').value,desc:document.getElementById('exp-desc').value.trim(),amount};
+  expenses.unshift(expense);
+  closeModal('expense-modal');renderExpenses();toast('✅ Expense saved');
+  await _dbSaveExpense(expense);
+}
+function renderExpenses(){
+  const total=expenses.reduce((s,e)=>s+e.amount,0);
+  const thisMonth=expenses.filter(e=>e.date.startsWith(today().slice(0,7))).reduce((s,e)=>s+e.amount,0);
+  const catTotals={};expenses.forEach(e=>catTotals[e.category]=(catTotals[e.category]||0)+e.amount);
+  const topCat=Object.entries(catTotals).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('expense-stats').innerHTML=`
+    <div class="stat-card red"><div class="label">Total expenses</div><div class="value">${Number(total).toLocaleString()}</div><div class="sub">KES all time</div></div>
+    <div class="stat-card amber"><div class="label">This month</div><div class="value">${Number(thisMonth).toLocaleString()}</div><div class="sub">KES</div></div>
+    <div class="stat-card blue"><div class="label">Top category</div><div class="value" style="font-size:14px;">${topCat?topCat[0]:'—'}</div><div class="sub">${topCat?fmtKES(topCat[1]):''}</div></div>
+  `;
+  const tbody=document.getElementById('expenses-tbody');
+  const sorted=[...expenses].sort((a,b)=>b.date.localeCompare(a.date));
+  if(!sorted.length){tbody.innerHTML='<tr><td colspan="5" class="empty-state">No expenses yet</td></tr>';return;}
+  tbody.innerHTML=sorted.map(e=>`
+    <tr>
+      <td>${fmtDate(e.date)}</td>
+      <td><span class="badge badge-pending">${e.category}</span></td>
+      <td>${e.desc||'—'}</td>
+      <td>${fmtKES(e.amount)}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="deleteExpense('${e.id}')">🗑</button></td>
+    </tr>`).join('');
+}
+async function deleteExpense(id){
+  if(!confirm('Delete this expense?'))return;
+  const e=expenses.find(x=>x.id===id);
+  expenses=expenses.filter(e=>e.id!==id);renderExpenses();toast('Expense deleted');
+  if(e) await _dbDeleteExpense(e);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ANALYTICS
+// ═══════════════════════════════════════════════════════════════
+function switchTab(tab){
+  currentAnalyticsTab=tab;
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    const tabs=['weekly','monthly','all'];
+    t.classList.toggle('active',tabs[i]===tab);
+  });
+  renderAnalytics();
+}
+function filterByTab(arr,df){
+  const t=today();
+  if(currentAnalyticsTab==='weekly'){const w=new Date();w.setDate(w.getDate()-7);return arr.filter(o=>o[df]>=w.toISOString().slice(0,10));}
+  if(currentAnalyticsTab==='monthly')return arr.filter(o=>o[df]?.startsWith(t.slice(0,7)));
+  return arr;
+}
+function renderAnalytics(){
+  const filtered=filterByTab(orders,'dateIn');
+  const revenue=filtered.reduce((s,o)=>s+getPaid(o),0);
+  const kgs=filtered.reduce((s,o)=>s+totalKg(o),0);
+  const expFiltered=filterByTab(expenses,'date');
+  const totalExp=expFiltered.reduce((s,e)=>s+e.amount,0);
+  const profit=revenue-totalExp;
+  document.getElementById('analytics-stats').innerHTML=`
+    <div class="stat-card blue"><div class="label">Orders</div><div class="value">${filtered.length}</div></div>
+    <div class="stat-card green"><div class="label">Revenue (KES)</div><div class="value">${Number(revenue).toLocaleString()}</div></div>
+    <div class="stat-card amber"><div class="label">KGs washed</div><div class="value">${kgs.toFixed(1)}</div></div>
+    <div class="stat-card red"><div class="label">Expenses (KES)</div><div class="value">${Number(totalExp).toLocaleString()}</div></div>
+  `;
+  const statuses=['Pending','Washing','Ready','Delivered','Cancelled'];
+  const statusCounts=statuses.map(s=>({s,n:filtered.filter(o=>o.status===s).length}));
+  const maxSt=Math.max(...statusCounts.map(x=>x.n),1);
+  const colors={Pending:'var(--amber)',Washing:'var(--blue)',Ready:'var(--green)',Delivered:'var(--gray-400)',Cancelled:'var(--red)'};
+  document.getElementById('status-chart').innerHTML=statusCounts.map(({s,n})=>`
+    <div class="chart-bar-row">
+      <div class="chart-bar-label">${s}</div>
+      <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${(n/maxSt*100).toFixed(0)}%;background:${colors[s]}"></div></div>
+      <div class="chart-bar-val">${n}</div>
+    </div>`).join('');
+
+  const itemRev={};
+  filtered.forEach(o=>{
+    (o.items||[]).forEach(i=>{
+      itemRev[i.name]=(itemRev[i.name]||0)+i.subtotal;
+    });
+  });
+  const svcEntries=Object.entries(itemRev).sort((a,b)=>b[1]-a[1]);
+  const maxSvc=Math.max(...svcEntries.map(e=>e[1]),1);
+  document.getElementById('service-chart').innerHTML=svcEntries.length?svcEntries.map(([name,val])=>`
+    <div class="chart-bar-row">
+      <div class="chart-bar-label" style="width:80px;font-size:11px;">${name}</div>
+      <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${(val/maxSvc*100).toFixed(0)}%"></div></div>
+      <div class="chart-bar-val">${fmtKES(val)}</div>
+    </div>`).join(''):'<p class="text-muted text-sm">No data yet</p>';
+
+  const delivered=filtered.filter(o=>o.status==='Delivered'&&o.dateIn&&o.dateDelivered);
+  const avgDays=delivered.length?(delivered.reduce((s,o)=>s+daysBetween(o.dateIn,o.dateDelivered),0)/delivered.length).toFixed(1):null;
+  document.getElementById('delivery-time-report').innerHTML=`
+    <div class="grid-2">
+      <div class="stat-card ${avgDays&&avgDays<=2?'green':'amber'}">
+        <div class="label">Avg delivery time</div>
+        <div class="value">${avgDays||'—'}</div>
+        <div class="sub">days · ${delivered.length} delivered orders</div>
+      </div>
+      <div class="stat-card ${profit>=0?'green':'red'}">
+        <div class="label">Net profit / loss</div>
+        <div class="value" style="font-size:18px;">${profit>=0?'+':''}${Number(profit).toLocaleString()}</div>
+        <div class="sub">KES · revenue minus expenses</div>
+      </div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════════════════════════
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
+
+// NOTE: Dashboard rendering + topbar date are handled by the
+// Firebase auth state listener (_initFirebaseAuth) once a user
+// signs in — see the FIREBASE SETUP block above.
+
+</script>
+</body>
+</html>
